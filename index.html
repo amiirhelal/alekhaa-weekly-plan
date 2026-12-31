@@ -331,7 +331,7 @@ const EKEY=(w,c,s,d)=>w+'|'+c+'|'+s+'|'+d;
 const CFG=window.APP_CONFIG||{};const LIVE=!!(CFG.SUPABASE_URL&&CFG.SUPABASE_KEY);
 const LS={get:(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set:(k,v)=>localStorage.setItem(k,JSON.stringify(v))};
 /* same-origin proxy first (one connection, no CORS preflight, not blocked with the Supabase domain); direct as fallback */
-let VIAPROXY=!!CFG.SUPABASE_URL&&/^https?:$/.test(location.protocol);
+let VIAPROXY=!!CFG.SUPABASE_URL&&/^https?:$/.test(location.protocol)&&/\.netlify\.app$/.test(location.hostname);
 async function sbf(path,init){const direct=()=>fetch(CFG.SUPABASE_URL+'/rest/v1/'+path,init);
   if(!VIAPROXY)return direct();
   try{const ac=new AbortController();const tm=setTimeout(()=>ac.abort(),9000);const r=await fetch('/sb/rest/v1/'+path,{...init,signal:ac.signal});clearTimeout(tm);if(r.status===404||r.status>=502)throw new Error('proxy');return r}catch(e){VIAPROXY=false;return direct()}}
