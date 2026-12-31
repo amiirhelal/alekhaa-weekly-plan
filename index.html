@@ -990,6 +990,11 @@ function wsHtml(raw){
   const src=String(raw||'').replace(/\r/g,'');
   if(!src.trim())return '';
   let L=src.split('\n').map(l=>l.replace(/\s+$/,''));
+  // heading "True or false" -> every statement below it gets its own True/False boxes
+  {const TH=/^\s*(?:[\(\[]?[0-9٠-٩a-hA-H][\)\]\.]\s+)?(?:write|circle|choose|say|mark|decide|اكتب|ضع)?\s*(?:\(?\s*(?:true\s*(?:\/|or|and)\s*false|T\s*\/\s*F|صح\s*(?:\/|أو|او|أم|و)\s*خطأ)\s*\)?)\s*[:：.]?\s*$/i;
+   for(let i=0;i<L.length;i++){if(!TH.test(L[i]))continue;
+    let j=i+1,n=0;while(j<L.length&&L[j].trim()&&!TH.test(L[j])){if(!/(?:\bT\s*\/\s*F\b|true\s*(?:\/|or)\s*false|صح\s*(?:\/|أو|او)\s*خطأ)/i.test(L[j]))L[j]=L[j].trim()+' (T/F)';j++;n++}
+    if(n){L[i]=L[i].replace(/[:：.]\s*$/,'')+':'}}}
   // "fill in the gaps / using the words from the box / mouse - cheetah" -> heading + word bank
   {const FH=/\b(fill|complete)\b.*\b(gaps?|blanks?|spaces?)\b|أكمل|املأ/i;
    for(let i=0;i<L.length;i++){if(!FH.test(L[i])||/[_…]|\.{4,}|\(/.test(L[i]))continue;
@@ -1041,7 +1046,7 @@ function wsHtml(raw){
   const sig=t=>/^\s*(draw|ارسم)\b/i.test(t)||(CHM&&/[A-Za-z\u0600-\u06FF]{2,}\s*\/\s*[A-Za-z\u0600-\u06FF]{2,}/.test(t))||(ORDERH.test(t)&&/:.*\/.*\//.test(t))||/_{2,}|\.{4,}|…|\?|\([^()]+(?:\/|\s[–—-]\s)[^()]+\)|\bT\s*\/\s*F\b|true\s*(?:\/|or)\s*false|[·•]/i.test(t);
   {let cnt=0;const out=[];for(const r of rows){
     if(r.k==='q'){const nn=parseInt(r.n);if(nn>cnt)cnt=nn;out.push(r);continue}
-    if(r.k==='h'){const parts=r.t.split(/(?<=[.?!؟])\s+(?=[A-Zأ-ي(])/).reduce((o,x)=>{if(o.length&&!sig(x)&&!sig(o[o.length-1])){o[o.length-1]+=' '+x}else o.push(x);return o},[]);
+    if(r.k==='h'){const parts=r.t.split(/(?<=[.?!؟])\s+(?=[A-Zأ-ي]|\((?!T\/F\)))/).reduce((o,x)=>{if(o.length&&!sig(x)&&!sig(o[o.length-1])){o[o.length-1]+=' '+x}else o.push(x);return o},[]);
       if(parts.length>=2&&parts.filter(sig).length>=2){parts.forEach(x=>{if(!sig(x)){out.push({k:'h',t:x});return}cnt++;const [st,oo]=inl(x);out.push({k:'q',n:String(cnt),t:st,o:oo})});continue}}
     out.push(r)}
    rows.length=0;rows.push(...out)}
@@ -1052,7 +1057,7 @@ function wsHtml(raw){
     let n=0;
     rows.forEach((r,i)=>{if(r.k!=='h')return;
       if(i===0&&hs.length>1&&(/[:：]\s*$/.test(r.t)||!sig(r.t)||/\b(fill|complete)\b.*\b(gaps?|blanks?|spaces?)\b|أكمل|املأ/i.test(r.t)))return;
-      const parts=r.t.split(/(?<=[.?!؟])\s+(?=[A-Zأ-ي(])/).reduce((o,x)=>{if(o.length&&!sig(x)&&!sig(o[o.length-1])){o[o.length-1]+=' '+x}else o.push(x);return o},[]);
+      const parts=r.t.split(/(?<=[.?!؟])\s+(?=[A-Zأ-ي]|\((?!T\/F\)))/).reduce((o,x)=>{if(o.length&&!sig(x)&&!sig(o[o.length-1])){o[o.length-1]+=' '+x}else o.push(x);return o},[]);
       if(parts.length>=2&&parts.some(sig)){const nr=parts.map(x=>{n++;const [st,oo]=inl(x);return {k:'q',n:String(n),t:st,o:oo}});nr._s=1;r._sp=nr;return}
       n++;const [st,oo]=inl(r.t);r.k='q';r.n=String(n);r.t=st;r.o=oo});
     for(let i=rows.length-1;i>=0;i--)if(rows[i]._sp)rows.splice(i,1,...rows[i]._sp);
