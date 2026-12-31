@@ -1038,7 +1038,7 @@ function wsHtml(raw){
     rows.push({k:'h',t:l.trim()});cur=null;blank=false;inMatch=MATCHH.test(l);
   }
   flushG();
-  const sig=t=>(CHM&&/[A-Za-z\u0600-\u06FF]{2,}\s*\/\s*[A-Za-z\u0600-\u06FF]{2,}/.test(t))||(ORDERH.test(t)&&/:.*\/.*\//.test(t))||/_{2,}|\.{4,}|…|\?|\([^()]+(?:\/|\s[–—-]\s)[^()]+\)|\bT\s*\/\s*F\b|true\s*(?:\/|or)\s*false|[·•]/i.test(t);
+  const sig=t=>/^\s*(draw|ارسم)\b/i.test(t)||(CHM&&/[A-Za-z\u0600-\u06FF]{2,}\s*\/\s*[A-Za-z\u0600-\u06FF]{2,}/.test(t))||(ORDERH.test(t)&&/:.*\/.*\//.test(t))||/_{2,}|\.{4,}|…|\?|\([^()]+(?:\/|\s[–—-]\s)[^()]+\)|\bT\s*\/\s*F\b|true\s*(?:\/|or)\s*false|[·•]/i.test(t);
   {let cnt=0;const out=[];for(const r of rows){
     if(r.k==='q'){const nn=parseInt(r.n);if(nn>cnt)cnt=nn;out.push(r);continue}
     if(r.k==='h'){const parts=r.t.split(/(?<=[.?!؟])\s+(?=[A-Zأ-ي(])/).reduce((o,x)=>{if(o.length&&!sig(x)&&!sig(o[o.length-1])){o[o.length-1]+=' '+x}else o.push(x);return o},[]);
