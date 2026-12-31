@@ -154,7 +154,7 @@ dialog::backdrop{background:rgba(10,15,40,.55)}
 .ws .wi td,.ws .wi th{border:1px solid #7f9bc7!important;padding:.2em .5em!important;background:#fff!important;white-space:normal!important;vertical-align:top;overflow-wrap:anywhere}
 .ws .wi th{background:#dfe9f8!important;color:#1f2f6b!important;font-weight:800;text-align:start}
 .ws .wi td:first-child{font-weight:600}
-.ws .wbl{display:inline-block;min-width:8em;height:1.5em;border-bottom:2px solid #2b63b0;vertical-align:baseline;margin:0 .25em}
+.ws .wbl{display:inline-block;min-width:5em;height:1.4em;border-bottom:2px solid #2b63b0;vertical-align:baseline;margin:0 .25em}
 .ws .wq.wfl{padding:.45em 0}
 .ws .wch{display:inline-block;margin-inline-end:.1em;border:1.5px solid #2b63b0;border-radius:999px;padding:0 .55em;margin:0 .15em;font-weight:700;color:#1f2f6b;background:#eef4ff;white-space:nowrap}.ws .wch i{font-style:normal;color:#8aa3cf;margin:0 .3em}
 .ws .wbk{display:flex;flex-wrap:wrap;gap:.25em .4em;align-items:center;margin:.2em 0}.ws .wbk b{font-size:.8em;color:#2b63b0;text-transform:uppercase;letter-spacing:.04em;margin-inline-end:.2em}.ws .wbk span{border:1.5px dashed #2b63b0;border-radius:7px;padding:0 .5em;font-weight:700;color:#1f2f6b;background:#eef4ff}
@@ -919,7 +919,7 @@ table.t td.s{font-weight:700;white-space:normal;line-height:1.2}.s small{display
 .ws .wi td,.ws .wi th{border:1px solid #7f9bc7!important;padding:.2em .5em!important;background:#fff!important;white-space:normal!important;vertical-align:top;overflow-wrap:anywhere}
 .ws .wi th{background:#dfe9f8!important;color:#1f2f6b!important;font-weight:800;text-align:start}
 .ws .wi td:first-child{font-weight:600}
-.ws .wbl{display:inline-block;min-width:8em;height:1.5em;border-bottom:2px solid #2b63b0;vertical-align:baseline;margin:0 .25em}
+.ws .wbl{display:inline-block;min-width:5em;height:1.4em;border-bottom:2px solid #2b63b0;vertical-align:baseline;margin:0 .25em}
 .ws .wq.wfl{padding:.45em 0}
 .ws .wch{display:inline-block;margin-inline-end:.1em;border:1.5px solid #2b63b0;border-radius:999px;padding:0 .55em;margin:0 .15em;font-weight:700;color:#1f2f6b;background:#eef4ff;white-space:nowrap}.ws .wch i{font-style:normal;color:#8aa3cf;margin:0 .3em}
 .ws .wbk{display:flex;flex-wrap:wrap;gap:.25em .4em;align-items:center;margin:.2em 0}.ws .wbk b{font-size:.8em;color:#2b63b0;text-transform:uppercase;letter-spacing:.04em;margin-inline-end:.2em}.ws .wbk span{border:1.5px dashed #2b63b0;border-radius:7px;padding:0 .5em;font-weight:700;color:#1f2f6b;background:#eef4ff}
@@ -1061,14 +1061,14 @@ function wsHtml(raw){
   const all=L.join(' ');const ar=(all.match(/[\u0600-\u06FF]/g)||[]).length,la=(all.match(/[A-Za-z]/g)||[]).length;
   const dir=ar>la?'rtl':'ltr';
   let bankMax=0;{const re=/\(([^()]*[·•][^()]*)\)|\bword\s*bank\s*[:：]\s*([^\n]+)/gi;let bm;while((bm=re.exec(src))){(bm[1]||bm[2]).split(/[·•,\/]/).forEach(w=>{bankMax=Math.max(bankMax,w.trim().length)})}}
-  const blanks=s=>s.replace(/(?:_{2,}|\.{4,}|…+)/g,m=>{const w=Math.max(8,m.length*0.6,bankMax?bankMax*0.9+3:0);return `<i class="wbl" style="min-width:${w.toFixed(1)}em"></i>`});
+  const blanks=s=>s.replace(/(?:_{2,}|\.{4,}|…+)/g,m=>{const w=Math.max(5,m.length*0.45,bankMax?bankMax*0.7+2:0);return `<i class="wbl" style="min-width:${w.toFixed(1)}em"></i>`});
   const PSEP=/\s*\/\s*|\s+[–—-]\s+|\s*[–—]\s*/;
   const pills=s0=>{const s=CHM?s0.replace(BARE,m=>/^(and\/or|he\/she|his\/her|him\/her|s\/he)$/i.test(m.replace(/\s/g,''))?m:'('+m+')'):s0;return pills0(s)};
   const pills0=s=>s.replace(/\(([^()]{3,120})\)/g,(m,x)=>{const ps=x.split(PSEP).map(z=>z.trim());if(ps.length<2||ps.some(z=>!z||z.length>30||z.split(/\s+/).length>3||/^[\d\s]+$/.test(z)))return m;return `<span class="wch">${ps.join('<i>/</i>')}</span>`}).replace(/(<span class="wch">(?:(?!<\/span>).)*<\/span>)\s*([.,;:!?؟]+)/g,'<span style="white-space:nowrap">$1$2</span>');
   const lines=s=>/\b(draw|sketch)\b|ارسم/i.test(s)?'<div class="wdr"></div>':(/sentences|paragraph|story|essay|\bwhy\b|explain|describe|اشرح|علل/i.test(s)?'<div class="wln"></div><div class="wln"></div>':'<div class="wln"></div>');
   const inline=(t0,noTf)=>{let s=t0,bank=null,tf=false,m;
     m=/\(([^()]*[·•][^()]*)\)/.exec(s);
-    if(m){const it=m[1].split(/[·•]/).map(x=>x.trim()).filter(Boolean);if(it.length>=2){bank=it;s=(s.slice(0,m.index)+s.slice(m.index+m[0].length)).replace(/\s{2,}/g,' ').trim()}}
+    if(m){const it=m[1].split(/[·•]/).map(x=>x.trim()).filter(Boolean);if(it.length>=2){bank=it;s=(s.slice(0,m.index)+s.slice(m.index+m[0].length)).replace(/\s{2,}/g,' ').replace(/\b(?:word\s*bank|بنك\s*الكلمات)\s*[:：]?\s*$/i,'').trim()}}
     if(!bank){m=/\bword\s*bank\s*[:：]\s*(.+)$/i.exec(s);if(m){const it=m[1].split(/\s*[,·•\/]\s*/).map(x=>x.trim()).filter(Boolean);if(it.length>=2){bank=it;s=s.slice(0,m.index).trim()}}}
     if(!noTf)s=s.replace(TFRE,()=>{tf=true;return ''});s=s.replace(/\s{2,}/g,' ').trim();
     return {s,bank,tf}};
@@ -1097,7 +1097,7 @@ function wsHtml(raw){
         else if(gcols>0&&oh.every(o=>!o.part))opts=`<div class="wo wg" style="grid-template-columns:repeat(${stack?1:gcols},minmax(0,1fr))">${oh.map(o=>`<span><b>${lt(o)}</b><span dir="auto">${o.fy.h}</span></span>`).join('')}</div>`;
         else opts=`<div class="wo">${oh.map(o=>{const ln=(TASK.test(o.b)&&!o.fy.hasBlank&&!o.y.bank)?lines(o.b):'';return `<span class="${o.part?'wp':''}"><b>${lt(o)}</b>${o.fy.h}${o.fy.tf}${o.fy.bk}${ln}</span>`}).join('')}</div>`}
       const til=tiles?`<div class="wtl">${tiles.map(z=>`<span>${esc(z)}</span>`).join('')}</div><div class="wln"></div>`:'';
-      const open=!r.o.length&&!tiles&&!f.hasBlank&&!f.pill&&!f.tf&&!x.bank&&OPENQ.test(r.t);
+      const open=!r.o.length&&!/[:：]\s*$/.test(r.t)&&!tiles&&!f.hasBlank&&!f.pill&&!f.tf&&!x.bank&&OPENQ.test(r.t);
       const tfrow=f.tf&&!r.o.length&&!tiles;
       const inner=tfrow?`<span class="wtt">${f.h}${f.bk}</span>${f.tf}`:`${f.h}${f.tf}${f.bk}${til}${opts}${open?lines(r.t):''}`;
       h+=`<div class="wq${f.hasBlank?' wfl':''}">${r.n?`<b class="wnn">${esc(r.n)}</b>`:''}<span class="wt${tfrow?' wtfr':''}" dir="auto">${inner}</span></div>`}
@@ -1106,7 +1106,12 @@ function wsHtml(raw){
     else{const w=Math.max(...r.r.map(x=>x.length));const hdr=r.r.length>1;
       h+=`<table class="wi" dir="${dir}">${r.r.map((x,i)=>`<tr>${Array.from({length:w},(_,j)=>{const v=esc(x[j]||'');return (i===0&&hdr)?`<th dir="auto">${v}</th>`:`<td dir="auto">${v}</td>`}).join('')}</tr>`).join('')}</table>`}
   }
-  return h+'</div>'}
+  h+='</div>';
+  // word bank always at the top: move banks that come after the blanks up under the first heading/question
+  {const re=/<div class="wbk">[\s\S]*?<\/div>/g;const bs=h.match(re);if(bs&&bs.length&&h.indexOf(bs[0])>h.indexOf('class="wbl"')&&h.includes('class="wbl"')){
+    let t=h.replace(re,'');const i=t.indexOf('<div class="wq');const hd=t.indexOf('<div class="wh');const at=hd>=0&&hd<i?t.indexOf('</div>',hd)+6:(i>=0?i:t.indexOf('>')+1);
+    h=t.slice(0,at)+bs[0]+t.slice(at)}}
+  return h}
 function updWs(d){const ta=document.getElementById('homework'+d);if(!ta)return;let box=document.getElementById('wsp'+d);
   const html=wsHtml(ta.value);
   if(!html){if(box)box.remove();return}
