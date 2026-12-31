@@ -1003,13 +1003,13 @@ function wsHtml(raw){
     const m=QR.exec(l);
     if(m){const [st,oo]=inl(m[2]);cur={k:'q',n:m[1],t:st,o:oo};rows.push(cur);q++;inMatch=MATCHH.test(st);blank=false;continue}
     const o=OR.exec(l);
-    if(o){const [st,oo]=inl(l.trim());const add=oo.length?oo:[[o[1],o[2]]];if(!cur){cur={k:'q',n:'',t:'',o:[]};rows.push(cur)}cur.o.push(...add);inMatch=MATCHH.test(o[2]);blank=false;continue}
+    if(o){const [st,oo]=inl(l.trim());const add=oo.length?oo:[[o[1],o[2]]];if(!cur){const lh=rows[rows.length-1];if(lh&&lh.k==='h'&&!blank&&ORDERH.test(lh.t)){rows.pop();cur={k:'q',n:String(q+1),t:lh.t,o:[]}}else cur={k:'q',n:'',t:'',o:[]};rows.push(cur);q++}cur.o.push(...add);inMatch=MATCHH.test(o[2]);blank=false;continue}
     if(cur&&!blank&&cur.k==='q'){cur.t+=(cur.t?' ':'')+l.trim();continue}
     rows.push({k:'h',t:l.trim()});cur=null;blank=false;inMatch=MATCHH.test(l);
   }
   flushG();
   const sig=t=>/_{2,}|\.{4,}|…|\?|\([^()]+\/[^()]+\)|\bT\s*\/\s*F\b|true\s*(?:\/|or)\s*false|[·•]/i.test(t);
-  if(q===0&&g===0&&mm===0){
+  if(!rows.some(r=>r.k==='q')&&g===0&&mm===0){
     const hs=rows.filter(r=>r.k==='h');
     if(!hs.length)return '';
     if(hs.length===1&&!sig(hs[0].t))return '';
