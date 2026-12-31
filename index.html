@@ -425,7 +425,7 @@ function openPlan(c,s){PLAN={c,s};renderPlan();app.focus();window.scrollTo(0,0)}
 const timers={};
 function renderPlan(){const {c,s}=PLAN;const w=WK();const sch=scheduleOf(c,s);
   let h=`<p><button class="btn small" id="back">${t("plans")}</button></p><h1>${c} · ${esc(subjName(s))}</h1><p class="note">${esc(teacherOf(c,s))}</p>${weekBanner()}`;
-  h+=`<p style="margin-top:12px"><button class="btn small" id="cday">${t('copyDay')}</button> <button class="btn small" id="ccls">${t('copyClass')}</button> <button class="btn small" id="cweek">${t('copyWeek')}</button> <button class="btn small" id="cweek2">${t('copyToWeek')}</button></p>`;
+  h+=`<p style="margin-top:12px"><button class="btn small" id="cday">${t('copyDay')}</button> <button class="btn small" id="ccls">${t('copyClass')}</button> <button class="btn small" id="cweek">${t('copyWeek')}</button> <button class="btn small" id="cweek2">${t('copyToWeek')}</button> <button class="btn small" id="undo" ${UNDO.length?'':'disabled'}>↶ ${t('undo')}</button></p>`;
   if(!sch.length)h+=`<p class="card">${t('noClass')}</p>`;
   for(const x of sch){const hol=holidayOf(w,x.day);const bk=cellBlock(w,c,s,x.day);const e=getE(c,s,x.day);
     h+=`<section class="card day" aria-labelledby="d${x.day}"><h3 id="d${x.day}">${t(DKEY[x.day])} ${fmt(dateOf(w,x.day))}</h3><p class="note">${t('period')} ${x.periods.map(ordinal).join(' + ')}</p>`;
@@ -436,13 +436,21 @@ function renderPlan(){const {c,s}=PLAN;const w=WK();const sch=scheduleOf(c,s);
   app.innerHTML=h;
   document.getElementById('back').onclick=()=>{PLAN=null;renderHome()};
   app.querySelectorAll('textarea').forEach(a=>{a.oninput=()=>queueSave(+a.dataset.d);a.onblur=()=>flush(+a.dataset.d)});
-  document.getElementById('cday').onclick=copyDayDialog;document.getElementById('ccls').onclick=copyClassDialog;document.getElementById('cweek').onclick=copyWeekDialog;document.getElementById('cweek2').onclick=copyToWeekDialog}
+  document.getElementById('cday').onclick=copyDayDialog;document.getElementById('ccls').onclick=copyClassDialog;document.getElementById('cweek').onclick=copyWeekDialog;document.getElementById('cweek2').onclick=copyToWeekDialog;document.getElementById('undo').onclick=doUndo}
 function rowFromDom(d){const g=f=>document.getElementById(f+d).value;return {key:EKEY(WK(),PLAN.c,PLAN.s,d),classwork:g('classwork'),homework:g('homework'),books:g('books'),notes:g('notes'),teacher:ME||teacherOf(PLAN.c,PLAN.s),updated_at:new Date().toISOString()}}
 function setSaved(m){const e=document.getElementById('saved');if(e)e.textContent=m}
-function queueSave(d){setSaved(t('saving'));clearTimeout(timers[d]);const row=rowFromDom(d);PENDING[row.key]=row;ENT[row.key]=row;timers[d]=setTimeout(()=>flush(d),800)}
+function queueSave(d){setSaved(t('saving'));clearTimeout(timers[d]);const row=rowFromDom(d);if(!UT[row.key]||Date.now()-UT[row.key]>4000)pushUndo([row.key]);UT[row.key]=Date.now();PENDING[row.key]=row;ENT[row.key]=row;timers[d]=setTimeout(()=>flush(d),800)}
 async function flush(d){clearTimeout(timers[d]);const el=document.getElementById('classwork'+d);if(!el||!PLAN)return;const key=EKEY(WK(),PLAN.c,PLAN.s,d);if(!PENDING[key])return;const row=rowFromDom(d);
   try{await API.save(row);delete PENDING[key];setSaved(t('saved')+' ✓ '+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}))}catch(e){setSaved(t('err'))}}
-async function saveRows(rows){for(const r of rows){ENT[r.key]=r;await API.save(r)}}
+const UNDO=[],UT={};
+function pushUndo(keys){UNDO.push(keys.map(k=>({key:k,prev:ENT[k]?{...ENT[k]}:null})));if(UNDO.length>40)UNDO.shift();updUndo()}
+function updUndo(){const b=document.getElementById('undo');if(b)b.disabled=!UNDO.length}
+async function doUndo(){const g=UNDO.pop();updUndo();if(!g){toast(t('nothingUndo'));return}
+  for(const x of g){clearTimeout(timers[+x.key.split('|')[3]]);delete PENDING[x.key];
+    const row=x.prev?{...x.prev,teacher:ME||x.prev.teacher,updated_at:new Date().toISOString()}:{key:x.key,classwork:'',homework:'',books:'',notes:'',teacher:ME,updated_at:new Date().toISOString()};
+    ENT[x.key]=row;try{await API.save(row)}catch(e){setSaved(t('err'))}}
+  if(PLAN)renderPlan();toast(t('undone'))}
+async function saveRows(rows){pushUndo(rows.map(r=>r.key));for(const r of rows){ENT[r.key]=r;await API.save(r)}}
 function dlg(html){const d=document.getElementById('dlg');d.innerHTML=html;d.showModal();return d}
 function copyDayDialog(){const {c,s}=PLAN;const w=WK();const sch=scheduleOf(c,s).filter(x=>!holidayOf(w,x.day)&&!isLocked(w,c,s,x.day));
   const d=dlg(`<h2>${t('copyDay')}</h2><label for="srcd">${t('fromDay')}</label><select id="srcd">${sch.map(x=>`<option value="${x.day}">${t(DKEY[x.day])} ${fmt(dateOf(w,x.day))}</option>`).join('')}</select>
@@ -592,8 +600,8 @@ function copyWeekDialog(){const cur=WK();const pairs=myPairs();const here=[[PLAN
     catch(e){btn.disabled=false;toast(t('err'))}}}
 
 
-Object.assign(I.en,{copyToWeek:'Copy to another week',selAllWeeks:'Select all weeks',pickWeeks:'Please choose at least one week.'});
-Object.assign(I.ar,{copyToWeek:'نسخ إلى أسبوع آخر',selAllWeeks:'تحديد كل الأسابيع',pickWeeks:'اختر أسبوعًا واحدًا على الأقل.'});
+Object.assign(I.en,{undo:'Undo',undone:'Undone ✓',nothingUndo:'Nothing to undo',copyToWeek:'Copy to another week',selAllWeeks:'Select all weeks',pickWeeks:'Please choose at least one week.'});
+Object.assign(I.ar,{undo:'تراجع',undone:'تم التراجع ✓',nothingUndo:'لا يوجد ما يمكن التراجع عنه',copyToWeek:'نسخ إلى أسبوع آخر',selAllWeeks:'تحديد كل الأسابيع',pickWeeks:'اختر أسبوعًا واحدًا على الأقل.'});
 function copyToWeekDialog(){const cur=WK();const pairs=myPairs();const here=[[PLAN.c,PLAN.s]];const chk=new Set();
   const cb='style="width:auto;min-width:0;margin:0;flex:none"';
   const wl=n=>`${t('week')} ${n} (${dateOf(n,0).getUTCDate()}/${dateOf(n,0).getUTCMonth()+1} – ${dateOf(n,4).getUTCDate()}/${dateOf(n,4).getUTCMonth()+1})`+(n===S.current_week?' · '+t('thisWeek'):'');
@@ -1021,7 +1029,7 @@ function wsHtml(raw){
     rows.push({k:'h',t:l.trim()});cur=null;blank=false;inMatch=MATCHH.test(l);
   }
   flushG();
-  const sig=t=>(ORDERH.test(t)&&/:.*\/.*\//.test(t))||/_{2,}|\.{4,}|…|\?|\([^()]+\/[^()]+\)|\bT\s*\/\s*F\b|true\s*(?:\/|or)\s*false|[·•]/i.test(t);
+  const sig=t=>(ORDERH.test(t)&&/:.*\/.*\//.test(t))||/_{2,}|\.{4,}|…|\?|\([^()]+(?:\/|\s[–—-]\s)[^()]+\)|\bT\s*\/\s*F\b|true\s*(?:\/|or)\s*false|[·•]/i.test(t);
   if(!rows.some(r=>r.k==='q')&&g===0&&mm===0){
     const hs=rows.filter(r=>r.k==='h');
     if(!hs.length)return '';
@@ -1029,14 +1037,18 @@ function wsHtml(raw){
     let n=0;
     rows.forEach((r,i)=>{if(r.k!=='h')return;
       if(i===0&&hs.length>1&&(/[:：]\s*$/.test(r.t)||!sig(r.t)))return;
+      const parts=r.t.split(/(?<=[.?!؟])\s+(?=[A-Zأ-ي(])/).reduce((o,x)=>{if(o.length&&!sig(x)&&!sig(o[o.length-1])){o[o.length-1]+=' '+x}else o.push(x);return o},[]);
+      if(parts.length>=2&&parts.some(sig)){const nr=parts.map(x=>{n++;const [st,oo]=inl(x);return {k:'q',n:String(n),t:st,o:oo}});nr._s=1;r._sp=nr;return}
       n++;const [st,oo]=inl(r.t);r.k='q';r.n=String(n);r.t=st;r.o=oo});
+    for(let i=rows.length-1;i>=0;i--)if(rows[i]._sp)rows.splice(i,1,...rows[i]._sp);
   }
   if(q+mm===0&&g<2&&!rows.some(r=>r.k==='q'))return '';
   const all=L.join(' ');const ar=(all.match(/[\u0600-\u06FF]/g)||[]).length,la=(all.match(/[A-Za-z]/g)||[]).length;
   const dir=ar>la?'rtl':'ltr';
   let bankMax=0;{const re=/\(([^()]*[·•][^()]*)\)|\bword\s*bank\s*[:：]\s*([^\n]+)/gi;let bm;while((bm=re.exec(src))){(bm[1]||bm[2]).split(/[·•,\/]/).forEach(w=>{bankMax=Math.max(bankMax,w.trim().length)})}}
   const blanks=s=>s.replace(/(?:_{2,}|\.{4,}|…+)/g,m=>{const w=Math.max(8,m.length*0.6,bankMax?bankMax*0.9+3:0);return `<i class="wbl" style="min-width:${w.toFixed(1)}em"></i>`});
-  const pills=s=>s.replace(/\(([^()\/]{1,40}(?:\s*\/\s*[^()\/]{1,40})+)\)/g,(_,x)=>`<span class="wch">${x.split(/\s*\/\s*/).join('<i>/</i>')}</span>`);
+  const PSEP=/\s*\/\s*|\s+[–—-]\s+|\s*[–—]\s*/;
+  const pills=s=>s.replace(/\(([^()]{3,120})\)/g,(m,x)=>{const ps=x.split(PSEP).map(z=>z.trim());if(ps.length<2||ps.some(z=>!z||z.length>30||z.split(/\s+/).length>3||/^[\d\s]+$/.test(z)))return m;return `<span class="wch">${ps.join('<i>/</i>')}</span>`});
   const lines=s=>/\b(draw|sketch)\b|ارسم/i.test(s)?'<div class="wdr"></div>':(/sentences|paragraph|story|essay|\bwhy\b|explain|describe|اشرح|علل/i.test(s)?'<div class="wln"></div><div class="wln"></div>':'<div class="wln"></div>');
   const inline=(t0,noTf)=>{let s=t0,bank=null,tf=false,m;
     m=/\(([^()]*[·•][^()]*)\)/.exec(s);
@@ -1085,9 +1097,9 @@ function updWs(d){const ta=document.getElementById('homework'+d);if(!ta)return;l
   if(!box){box=document.createElement('div');box.id='wsp'+d;box.className='wsp';ta.parentNode.appendChild(box)}
   const key=ta.value;if(box.dataset.k===key)return;box.dataset.k=key;
   box.innerHTML=`<p class="wsl">${t('wsPrev')}</p>${html}`}
-function fillWs(){document.querySelectorAll('textarea[id^=homework]').forEach(a=>{if(a.dataset.d!==undefined){updWs(+a.dataset.d);wsTb(a);if(!a.nextElementSibling||a.nextElementSibling.className!=='wshint'&&!document.getElementById('wsp'+a.dataset.d)){if(!a.parentNode.querySelector('.wshint')){const p=document.createElement('p');p.className='wshint';p.textContent=t('wsHint');a.parentNode.insertBefore(p,a.nextSibling)}}}})}
-Object.assign(I.en,{wsPrev:'Preview of how the homework will look in the PDF',wsHint:'Tip: use the buttons below to add a ready template, then edit the text. Every homework is turned into a worksheet automatically.',wsAdd:'Add a template:',wt_mcq:'Multiple choice',wt_fill:'Fill in the blanks',wt_match:'Matching',wt_tf:'True / False',wt_circle:'Circle the answer',wt_order:'Put in order',wt_write:'Write the answer'});
-Object.assign(I.ar,{wsPrev:'معاينة ورقة العمل (كما سيراها الطلاب في ملف PDF)',wsHint:'نصيحة: استخدم الأزرار أدناه لإضافة قالب جاهز ثم عدّل النص. يتحول كل واجب إلى ورقة عمل تلقائياً.',wsAdd:'أضف قالباً:',wt_mcq:'اختيار من متعدد',wt_fill:'أكمل الفراغات',wt_match:'وصّل',wt_tf:'صح / خطأ',wt_circle:'اختر الإجابة',wt_order:'رتّب',wt_write:'اكتب الإجابة'});
+function fillWs(){document.querySelectorAll('textarea[id^=homework]').forEach(a=>{if(a.dataset.d!==undefined){updWs(+a.dataset.d);if(!a.nextElementSibling||a.nextElementSibling.className!=='wshint'&&!document.getElementById('wsp'+a.dataset.d)){if(!a.parentNode.querySelector('.wshint')){const p=document.createElement('p');p.className='wshint';p.textContent=t('wsHint');a.parentNode.insertBefore(p,a.nextSibling)}}}})}
+Object.assign(I.en,{wsPrev:'Preview of how the homework will look in the PDF',wsHint:'Just type the homework. Multiple choice, fill in the blanks, matching, true/false and more are recognised automatically.',wsAdd:'Add a template:',wt_mcq:'Multiple choice',wt_fill:'Fill in the blanks',wt_match:'Matching',wt_tf:'True / False',wt_circle:'Circle the answer',wt_order:'Put in order',wt_write:'Write the answer'});
+Object.assign(I.ar,{wsPrev:'معاينة ورقة العمل (كما سيراها الطلاب في ملف PDF)',wsHint:'اكتب الواجب فقط. يتم التعرف تلقائياً على الاختيار من متعدد وإكمال الفراغات والتوصيل وصح/خطأ وغيرها.',wsAdd:'أضف قالباً:',wt_mcq:'اختيار من متعدد',wt_fill:'أكمل الفراغات',wt_match:'وصّل',wt_tf:'صح / خطأ',wt_circle:'اختر الإجابة',wt_order:'رتّب',wt_write:'اكتب الإجابة'});
 const WSTPL={
  mcq:"Choose the correct answer:\n1. Write the question here?\na) first option b) second option c) third option",
  fill:"Fill in the blanks (word one · word two · word three)\n1. Write a sentence with a ______ gap.\n2. Write another sentence with a ______ gap.",
