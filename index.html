@@ -156,7 +156,7 @@ dialog::backdrop{background:rgba(10,15,40,.55)}
 .ws .wi td:first-child{font-weight:600}
 .ws .wbl{display:inline-block;min-width:8em;height:1.5em;border-bottom:2px solid #2b63b0;vertical-align:baseline;margin:0 .25em}
 .ws .wq.wfl{padding:.45em 0}
-.ws .wch{display:inline-block;border:1.5px solid #2b63b0;border-radius:999px;padding:0 .55em;margin:0 .15em;font-weight:700;color:#1f2f6b;background:#eef4ff;white-space:nowrap}.ws .wch i{font-style:normal;color:#8aa3cf;margin:0 .3em}
+.ws .wch{display:inline-block;margin-inline-end:.1em;border:1.5px solid #2b63b0;border-radius:999px;padding:0 .55em;margin:0 .15em;font-weight:700;color:#1f2f6b;background:#eef4ff;white-space:nowrap}.ws .wch i{font-style:normal;color:#8aa3cf;margin:0 .3em}
 .ws .wbk{display:flex;flex-wrap:wrap;gap:.25em .4em;align-items:center;margin:.2em 0}.ws .wbk b{font-size:.8em;color:#2b63b0;text-transform:uppercase;letter-spacing:.04em;margin-inline-end:.2em}.ws .wbk span{border:1.5px dashed #2b63b0;border-radius:7px;padding:0 .5em;font-weight:700;color:#1f2f6b;background:#eef4ff}
 .ws .wo.wg{display:grid;gap:.1em .5em}.ws .wo.wg>span{display:flex;gap:.3em;padding:0;min-width:0;overflow-wrap:anywhere}
 .ws .wtfr{display:flex;align-items:center;gap:.5em}.ws .wtfr .wtt{flex:1;min-width:0}
@@ -921,7 +921,7 @@ table.t td.s{font-weight:700;white-space:normal;line-height:1.2}.s small{display
 .ws .wi td:first-child{font-weight:600}
 .ws .wbl{display:inline-block;min-width:8em;height:1.5em;border-bottom:2px solid #2b63b0;vertical-align:baseline;margin:0 .25em}
 .ws .wq.wfl{padding:.45em 0}
-.ws .wch{display:inline-block;border:1.5px solid #2b63b0;border-radius:999px;padding:0 .55em;margin:0 .15em;font-weight:700;color:#1f2f6b;background:#eef4ff;white-space:nowrap}.ws .wch i{font-style:normal;color:#8aa3cf;margin:0 .3em}
+.ws .wch{display:inline-block;margin-inline-end:.1em;border:1.5px solid #2b63b0;border-radius:999px;padding:0 .55em;margin:0 .15em;font-weight:700;color:#1f2f6b;background:#eef4ff;white-space:nowrap}.ws .wch i{font-style:normal;color:#8aa3cf;margin:0 .3em}
 .ws .wbk{display:flex;flex-wrap:wrap;gap:.25em .4em;align-items:center;margin:.2em 0}.ws .wbk b{font-size:.8em;color:#2b63b0;text-transform:uppercase;letter-spacing:.04em;margin-inline-end:.2em}.ws .wbk span{border:1.5px dashed #2b63b0;border-radius:7px;padding:0 .5em;font-weight:700;color:#1f2f6b;background:#eef4ff}
 .ws .wo.wg{display:grid;gap:.1em .5em}.ws .wo.wg>span{display:flex;gap:.3em;padding:0;min-width:0;overflow-wrap:anywhere}
 .ws .wtfr{display:flex;align-items:center;gap:.5em}.ws .wtfr .wtt{flex:1;min-width:0}
@@ -1039,6 +1039,12 @@ function wsHtml(raw){
   }
   flushG();
   const sig=t=>(CHM&&/[A-Za-z\u0600-\u06FF]{2,}\s*\/\s*[A-Za-z\u0600-\u06FF]{2,}/.test(t))||(ORDERH.test(t)&&/:.*\/.*\//.test(t))||/_{2,}|\.{4,}|…|\?|\([^()]+(?:\/|\s[–—-]\s)[^()]+\)|\bT\s*\/\s*F\b|true\s*(?:\/|or)\s*false|[·•]/i.test(t);
+  {let cnt=0;const out=[];for(const r of rows){
+    if(r.k==='q'){const nn=parseInt(r.n);if(nn>cnt)cnt=nn;out.push(r);continue}
+    if(r.k==='h'){const parts=r.t.split(/(?<=[.?!؟])\s+(?=[A-Zأ-ي(])/).reduce((o,x)=>{if(o.length&&!sig(x)&&!sig(o[o.length-1])){o[o.length-1]+=' '+x}else o.push(x);return o},[]);
+      if(parts.length>=2&&parts.filter(sig).length>=2){parts.forEach(x=>{if(!sig(x)){out.push({k:'h',t:x});return}cnt++;const [st,oo]=inl(x);out.push({k:'q',n:String(cnt),t:st,o:oo})});continue}}
+    out.push(r)}
+   rows.length=0;rows.push(...out)}
   if(!rows.some(r=>r.k==='q')&&g===0&&mm===0){
     const hs=rows.filter(r=>r.k==='h');
     if(!hs.length)return '';
@@ -1058,7 +1064,7 @@ function wsHtml(raw){
   const blanks=s=>s.replace(/(?:_{2,}|\.{4,}|…+)/g,m=>{const w=Math.max(8,m.length*0.6,bankMax?bankMax*0.9+3:0);return `<i class="wbl" style="min-width:${w.toFixed(1)}em"></i>`});
   const PSEP=/\s*\/\s*|\s+[–—-]\s+|\s*[–—]\s*/;
   const pills=s0=>{const s=CHM?s0.replace(BARE,m=>/^(and\/or|he\/she|his\/her|him\/her|s\/he)$/i.test(m.replace(/\s/g,''))?m:'('+m+')'):s0;return pills0(s)};
-  const pills0=s=>s.replace(/\(([^()]{3,120})\)/g,(m,x)=>{const ps=x.split(PSEP).map(z=>z.trim());if(ps.length<2||ps.some(z=>!z||z.length>30||z.split(/\s+/).length>3||/^[\d\s]+$/.test(z)))return m;return `<span class="wch">${ps.join('<i>/</i>')}</span>`});
+  const pills0=s=>s.replace(/\(([^()]{3,120})\)/g,(m,x)=>{const ps=x.split(PSEP).map(z=>z.trim());if(ps.length<2||ps.some(z=>!z||z.length>30||z.split(/\s+/).length>3||/^[\d\s]+$/.test(z)))return m;return `<span class="wch">${ps.join('<i>/</i>')}</span>`}).replace(/(<span class="wch">(?:(?!<\/span>).)*<\/span>)\s*([.,;:!?؟]+)/g,'<span style="white-space:nowrap">$1$2</span>');
   const lines=s=>/\b(draw|sketch)\b|ارسم/i.test(s)?'<div class="wdr"></div>':(/sentences|paragraph|story|essay|\bwhy\b|explain|describe|اشرح|علل/i.test(s)?'<div class="wln"></div><div class="wln"></div>':'<div class="wln"></div>');
   const inline=(t0,noTf)=>{let s=t0,bank=null,tf=false,m;
     m=/\(([^()]*[·•][^()]*)\)/.exec(s);
